@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cal Poly Humboldt Throws — Team Progression Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%);
+    min-height: 100vh;
+    color: #1f2937;
+  }
+
+  /* ── Top Nav ── */
+  .top-bar {
+    background: linear-gradient(135deg, #1e1b4b, #312e81);
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+  }
+  .top-bar h1 {
+    font-size: 22px;
+    font-weight: 900;
+    color: white;
+    background: none;
+    -webkit-text-fill-color: white;
+  }
+  .top-bar h1 span { color: #a5b4fc; font-weight: 600; }
+  .top-bar .subtitle { font-size: 12px; color: #c7d2fe; }
+
+  /* ── Athlete Nav ── */
+  .athlete-nav {
+    display: flex;
+    gap: 6px;
+    padding: 16px 24px;
+    overflow-x: auto;
+    background: white;
+    border-bottom: 1px solid #e5e7eb;
+    position: sticky;
+    top: 72px;
+    z-index: 99;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  }
+  .athlete-nav::-webkit-scrollbar { height: 4px; }
+  .athlete-nav::-webkit-scrollbar-thumb { background: #c7d2fe; border-radius: 4px; }
+  .athlete-btn {
+    padding: 8px 16px;
+    border-radius: 24px;
+    border: 2px solid #e5e7eb;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 700;
+    font-family: inherit;
+    transition: all 0.2s ease;
+    background: white;
+    color: #6b7280;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .athlete-btn:hover { border-color: #a5b4fc; color: #4338ca; }
+  .athlete-btn.active {
+    background: linear-gradient(135deg, #4338ca, #6366f1);
+    color: white;
+    border-color: transparent;
+    box-shadow: 0 2px 8px rgba(99,102,241,0.3);
+  }
+  .athlete-btn.all-btn.active {
+    background: linear-gradient(135deg, #1e1b4b, #312e81);
+  }
+
+  /* ── Container ── */
+  .container { max-width: 1100px; margin: 0 auto; padding: 28px 24px; }
+
+  /* ── Team Overview ── */
+  .team-overview {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+  .team-stat-card {
+    background: white;
+    border-radius: 14px;
+    padding: 20px 24px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    text-align: center;
+  }
+  .team-stat-card .label { font-size: 11px; color: #9ca3af; text-transform: uppercase; letter-spacing: 1.2px; font-weight: 600; }
+  .team-stat-card .value { font-size: 32px; font-weight: 900; margin-top: 6px; }
+  .team-stat-card .sub { font-size: 12px; color: #6b7280; margin-top: 4px; }
+
+  /* ── Athlete Cards Grid ── */
+  .athletes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 20px;
+    margin-bottom: 32px;
+  }
+
+  .athlete-card {
+    background: white;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.06);
+    cursor: pointer;
+    transition: all 0.25s ease;
+  }
+  .athlete-card:hover { box-shadow: 0 4px 20px rgba(99,102,241,0.15); transform: translateY(-2px); }
+  .athlete-card.active-card { box-shadow: 0 4px 20px rgba(99,102,241,0.25); border: 2px solid #6366f1; }
+
+  .card-header {
+    padding: 18px 20px 14px;
+    background: linear-gradient(135deg, #1e1b4b, #312e81);
+    color: white;
+  }
+  .card-header .name { font-size: 18px; font-weight: 800; }
+  .card-header .meta { font-size: 11px; color: #c7d2fe; margin-top: 2px; }
+  .card-header .meta span {
+    background: rgba(165,180,252,0.2);
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-weight: 600;
+    margin-right: 6px;
+  }
+  .card-body { padding: 16px 20px; }
+  .card-bests { display: flex; gap: 12px; flex-wrap: wrap; }
+  .card-best {
+    flex: 1;
+    min-width: 70px;
+    text-align: center;
+    padding: 8px 4px;
+    border-radius: 8px;
+    background: #f9fafb;
+  }
+  .card-best .ev { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+  .card-best .mk { font-size: 16px; font-weight: 800; margin-top: 2px; }
+  .card-best .mk span { font-size: 11px; font-weight: 500; }
+  .card-chart { margin-top: 14px; }
+  .card-chart canvas { max-height: 160px; }
+
+  /* ── Detail Panel ── */
+  .detail-panel { margin-bottom: 32px; }
+  .detail-header { display: flex; align-items: baseline; gap: 16px; margin-bottom: 8px; flex-wrap: wrap; }
+  .detail-header h2 { font-size: 28px; font-weight: 900; }
+  .detail-header .badge-class {
+    font-size: 12px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-weight: 700;
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    color: white;
+  }
+
+  /* Event filter tabs */
+  .event-tabs { display: flex; gap: 6px; margin: 16px 0; flex-wrap: wrap; }
+  .event-tab {
+    padding: 6px 16px;
+    border-radius: 20px;
+    border: none;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 700;
+    font-family: inherit;
+    background: #f3f4f6;
+    color: #6b7280;
+    transition: all 0.2s;
+  }
+  .event-tab.active { color: white; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+
+  /* Stats row */
+  .stats-row { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+  .stat-card {
+    background: white;
+    border-radius: 12px;
+    padding: 14px 18px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    flex: 1;
+    min-width: 130px;
+  }
+  .stat-card .s-label { font-size: 10px; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.8px; font-weight: 600; }
+  .stat-card .s-value { font-size: 24px; font-weight: 800; margin-top: 3px; }
+  .stat-card .s-value span { font-size: 13px; font-weight: 500; }
+  .stat-card .s-sub { font-size: 11px; color: #6b7280; margin-top: 2px; }
+
+  /* Chart box */
+  .chart-box {
+    background: white;
+    border-radius: 14px;
+    padding: 18px 14px 10px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    margin-bottom: 20px;
+  }
+  .chart-box canvas { max-height: 280px; }
+  .chart-box h4 { font-size: 14px; font-weight: 700; margin-bottom: 10px; padding-left: 6px; }
+
+  /* Event section */
+  .event-section { margin-bottom: 28px; }
+  .event-section-header { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+  .event-section-header h3 { font-size: 18px; font-weight: 800; }
+  .improvement-pill { font-size: 11px; padding: 3px 10px; border-radius: 20px; font-weight: 700; }
+
+  /* Team Comparison Chart */
+  .comparison-section { margin-bottom: 36px; }
+  .comparison-section h3 { font-size: 18px; font-weight: 800; margin-bottom: 14px; }
+
+  /* Footer */
+  .footer { text-align: center; padding: 20px 0; border-top: 1px solid #e5e7eb; margin-top: 16px; }
+  .footer p { font-size: 11px; color: #9ca3af; }
+
+  /* Hidden */
+  .hidden { display: none !important; }
+
+  @media (max-width: 640px) {
+    .top-bar h1 { font-size: 18px; }
+    .athlete-nav { padding: 12px 16px; }
+    .container { padding: 20px 16px; }
+    .athletes-grid { grid-template-columns: 1fr; }
+    .detail-header h2 { font-size: 22px; }
+    .stats-row { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div>
+    <h1>Cal Poly Humboldt <span>Throws</span></h1>
+    <div class="subtitle">Team Progression Dashboard — 2023 to Present</div>
+  </div>
+</div>
+
+<div class="athlete-nav" id="athleteNav"></div>
+
+<div class="container">
+  <!-- Team Overview (shown on "All Athletes") -->
+  <div id="teamOverview"></div>
+
+  <!-- Athletes Grid (shown on "All Athletes") -->
+  <div id="athletesGrid" class="athletes-grid"></div>
+
+  <!-- Team Comparison Charts (shown on "All Athletes") -->
+  <div id="teamComparison" class="comparison-section"></div>
+
+  <!-- Detail Panel (shown when athlete selected) -->
+  <div id="detailPanel" class="detail-panel hidden"></div>
+
+  <div class="footer">
+    <p>Data source: TFRRS — tfrrs.org • Cal Poly Humboldt Track & Field</p>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+// DATA
+// ══════════════════════════════════════════════
+const athletes = [
+  {
+    name: "Marielle Winuk", classYear: "JR-3", id: "marielle",
+    bests: { HT: {m:45.85,ft:"150' 5\""}, DT:{m:31.93,ft:"104' 9\""}, WT:{m:13.95,ft:"45' 9.25\""}},
+    events: {
+      HT: [
+        {date:"2024-03-16",meet:"OSU PNW Invitational",mark:40.32,place:"9th"},
+        {date:"2024-04-20",meet:"2024 Raider Invitational",mark:40.19,place:"12th"},
+        {date:"2024-05-03",meet:"2024 CCAA Championships",mark:38.19,place:"15th"},
+        {date:"2025-02-28",meet:"Kim Duyst Invite 2025",mark:42.41,place:"5th"},
+        {date:"2025-03-08",meet:"2025 Wildcat Invite",mark:42.83,place:"5th"},
+        {date:"2025-03-22",meet:"Sac State Hornet Invite",mark:42.02,place:"21st"},
+        {date:"2025-03-29",meet:"Humboldt Invitational 2025",mark:43.08,place:"3rd"},
+        {date:"2025-04-12",meet:"2025 Chico Invitational",mark:41.72,place:"3rd"},
+        {date:"2025-04-18",meet:"ULV Leopard Invitational",mark:43.72,place:"3rd"},
+        {date:"2025-05-02",meet:"2025 CCAA Championships",mark:39.73,place:"13th"},
+        {date:"2026-03-07",meet:"Kim Duyst Invitational 2026",mark:42.86,place:"8th"},
+        {date:"2026-03-14",meet:"Wildcat Invitational",mark:45.31,place:"1st"},
+        {date:"2026-03-21",meet:"PNW Invite",mark:45.85,place:"7th"},
+        {date:"2026-03-28",meet:"Humboldt Invitational 2026",mark:44.74,place:"1st"},
+      ],
+      DT: [
+        {date:"2025-02-28",meet:"Kim Duyst Invite 2025",mark:26.46,place:"19th"},
+        {date:"2025-03-08",meet:"2025 Wildcat Invite",mark:27.92,place:"15th"},
+        {date:"2025-03-22",meet:"Sac State Hornet Invite",mark:31.93,place:"27th"},
+        {date:"2025-03-29",meet:"Humboldt Invitational 2025",mark:28.96,place:"14th"},
+        {date:"2025-04-12",meet:"2025 Chico Invitational",mark:28.23,place:"16th"},
+        {date:"2025-04-18",meet:"ULV Leopard Invitational",mark:29.01,place:"17th"},
+        {date:"2025-05-02",meet:"2025 CCAA Championships",mark:29.47,place:"21st"},
+      ],
+      WT: [
+        {date:"2023-12-09",meet:"2023 Spokane Invitational",mark:12.46,place:"22nd"},
+        {date:"2024-12-06",meet:"Silver State Inv & Multis",mark:12.93,place:"19th"},
+        {date:"2025-01-18",meet:"Indoor Meet",mark:11.74,place:"26th"},
+        {date:"2025-02-14",meet:"GVSU Big Meet-Friday",mark:12.81,place:"35th"},
+        {date:"2025-02-15",meet:"GVSU Big Meet-Saturday",mark:13.69,place:"26th"},
+        {date:"2025-12-05",meet:"Silver State Invitational",mark:12.62,place:"14th"},
+        {date:"2026-02-06",meet:"Riverfront Inv & Multis",mark:12.43,place:"24th"},
+        {date:"2026-02-13",meet:"GVSU Big Meet-Friday",mark:13.95,place:"21st"},
+        {date:"2026-02-14",meet:"GVSU Big Meet-Saturday",mark:13.77,place:"19th"},
+      ]
+    }
+  },
+  {
+    name: "Joseph Gonzalez", classYear: "JR-3", id: "joseph",
+    bests: { SP:{m:17.01,ft:"55' 9.75\""}, DT:{m:47.30,ft:"155' 2\""}, HT:{m:31.75,ft:"104' 2\""}, WT:{m:11.32,ft:"37' 1.75\""}},
+    events: {
+      SP: [
+        {date:"2023-12-09",meet:"2023 Spokane Invitational",mark:13.15,place:"18th"},
+        {date:"2024-01-27",meet:"Inland NW Invitational",mark:11.76,place:"20th"},
+        {date:"2024-02-09",meet:"GVSU Big Meet (Friday)",mark:14.59,place:"21st"},
+        {date:"2024-02-10",meet:"GVSU Big Meet (Saturday)",mark:12.55,place:"22nd"},
+        {date:"2024-03-09",meet:"Wildcat Invitational",mark:13.68,place:"3rd"},
+        {date:"2024-03-16",meet:"OSU PNW Invitational",mark:13.11,place:"10th"},
+        {date:"2024-03-22",meet:"Oregon Preview",mark:13.62,place:"10th"},
+        {date:"2024-03-29",meet:"Stanford Invitational",mark:13.30,place:"26th"},
+        {date:"2024-04-06",meet:"Humboldt Invitational 2024",mark:12.12,place:"5th"},
+        {date:"2024-04-12",meet:"Beach Invitational 2024",mark:13.77,place:"59th"},
+        {date:"2024-04-13",meet:"2024 Bryan Clay Invitational",mark:13.94,place:"21st"},
+        {date:"2024-04-20",meet:"2024 Raider Invitational",mark:13.94,place:"4th"},
+        {date:"2024-05-03",meet:"2024 CCAA Championships",mark:14.73,place:"7th"},
+        {date:"2024-12-06",meet:"Silver State Inv & Multis",mark:15.69,place:"1st"},
+        {date:"2025-02-06",meet:"2025 Riverfront Multi's",mark:15.73,place:"8th"},
+        {date:"2025-02-14",meet:"GVSU Big Meet-Friday",mark:15.72,place:"5th"},
+        {date:"2025-02-15",meet:"GVSU Big Meet-Saturday",mark:15.38,place:"6th"},
+        {date:"2025-03-08",meet:"2025 Wildcat Invite",mark:15.99,place:"2nd"},
+        {date:"2025-03-22",meet:"Sac State Hornet Invite",mark:15.86,place:"8th"},
+        {date:"2025-03-29",meet:"Humboldt Invitational 2025",mark:16.16,place:"2nd"},
+        {date:"2025-04-05",meet:"Brutus Hamilton 2025",mark:16.26,place:"4th"},
+        {date:"2025-04-11",meet:"2025 Chico Invitational",mark:15.34,place:"4th"},
+        {date:"2025-04-16",meet:"2025 Cal State LA Twilight",mark:15.10,place:"3rd"},
+        {date:"2025-04-17",meet:"2025 Bryan Clay Invitational",mark:16.26,place:"8th"},
+        {date:"2025-05-02",meet:"2025 CCAA Championships",mark:16.18,place:"4th"},
+        {date:"2025-12-05",meet:"Silver State Inv & Combined",mark:15.89,place:"1st"},
+        {date:"2026-02-06",meet:"Riverfront Inv & Multis",mark:16.11,place:"3rd"},
+        {date:"2026-02-13",meet:"GVSU Big Meet-Friday",mark:16.01,place:"3rd"},
+        {date:"2026-02-14",meet:"GVSU Big Meet-Saturday",mark:16.08,place:"6th"},
+        {date:"2026-03-07",meet:"Kim Duyst Invitational 2026",mark:16.35,place:"1st"},
+        {date:"2026-03-14",meet:"Wildcat Invitational",mark:15.58,place:"3rd"},
+        {date:"2026-03-21",meet:"PNW Invite",mark:15.59,place:"4th"},
+        {date:"2026-03-28",meet:"Humboldt Invitational 2026",mark:17.01,place:"1st"},
+        {date:"2026-04-04",meet:"Brutus Hamilton 2026",mark:15.80,place:"2nd"},
+      ],
+      DT: [
+        {date:"2024-03-09",meet:"Wildcat Invitational",mark:42.46,place:"2nd"},
+        {date:"2024-03-16",meet:"OSU PNW Invitational",mark:33.26,place:"10th"},
+        {date:"2024-03-22",meet:"Oregon Preview",mark:38.53,place:"12th"},
+        {date:"2024-04-06",meet:"Humboldt Invitational 2024",mark:37.25,place:"4th"},
+        {date:"2024-04-20",meet:"2024 Raider Invitational",mark:40.35,place:"9th"},
+        {date:"2024-05-03",meet:"2024 CCAA Championships",mark:37.69,place:"17th"},
+        {date:"2025-03-08",meet:"2025 Wildcat Invite",mark:42.40,place:"7th"},
+        {date:"2025-03-22",meet:"Sac State Hornet Invite",mark:40.92,place:"21st"},
+        {date:"2025-03-29",meet:"Humboldt Invitational 2025",mark:45.26,place:"2nd"},
+        {date:"2025-04-05",meet:"Brutus Hamilton 2025",mark:43.93,place:"11th"},
+        {date:"2025-04-11",meet:"2025 Chico Invitational",mark:41.36,place:"8th"},
+        {date:"2025-04-16",meet:"2025 Cal State LA Twilight",mark:47.30,place:"2nd"},
+        {date:"2025-04-17",meet:"2025 Bryan Clay Invitational",mark:43.21,place:"10th"},
+        {date:"2025-05-02",meet:"2025 CCAA Championships",mark:46.10,place:"7th"},
+        {date:"2026-03-14",meet:"Wildcat Invitational",mark:45.09,place:"1st"},
+        {date:"2026-03-21",meet:"PNW Invite",mark:42.54,place:"10th"},
+        {date:"2026-03-28",meet:"Humboldt Invitational 2026",mark:47.18,place:"2nd"},
+        {date:"2026-04-04",meet:"Brutus Hamilton 2026",mark:45.49,place:"8th"},
+      ],
+      HT: [{date:"2024-03-09",meet:"Wildcat Invitational",mark:31.75,place:"15th"}],
+      WT: [
+        {date:"2024-01-27",meet:"Inland NW Invitational",mark:11.32,place:"21st"},
+        {date:"2024-02-10",meet:"GVSU Big Meet (Saturday)",mark:10.51,place:"46th"},
+      ]
+    }
+  },
+  {
+    name: "Adam Gomez", classYear: "JR-3", id: "adam",
+    bests: { SP:{m:12.74,ft:"41' 9.75\""}, DT:{m:39.84,ft:"130' 8\""}, HT:{m:46.92,ft:"153' 11\""}, WT:{m:12.49,ft:"40' 11.75\""}},
+    events: {
+      HT: [
+        {date:"2024-03-09",meet:"Wildcat Invitational",mark:36.00,place:"9th"},
+        {date:"2024-03-16",meet:"OSU PNW Invitational",mark:37.90,place:"9th"},
+        {date:"2024-03-29",meet:"Mike Fanelli Track Classic",mark:37.91,place:"24th"},
+        {date:"2024-04-06",meet:"Humboldt Invitational 2024",mark:38.36,place:"4th"},
+        {date:"2024-05-03",meet:"2024 CCAA Championships",mark:40.88,place:"17th"},
+        {date:"2025-02-28",meet:"Kim Duyst Invite 2025",mark:45.74,place:"9th"},
+        {date:"2025-03-08",meet:"2025 Wildcat Invite",mark:46.30,place:"6th"},
+        {date:"2025-03-22",meet:"Sac State Hornet Invite",mark:45.65,place:"12th"},
+        {date:"2025-03-29",meet:"Humboldt Invitational 2025",mark:46.50,place:"4th"},
+        {date:"2025-04-11",meet:"2025 Chico Invitational",mark:45.46,place:"7th"},
+        {date:"2025-04-17",meet:"ULV Leopard Invitational",mark:43.53,place:"11th"},
+        {date:"2025-04-17",meet:"Beach Invite",mark:44.72,place:"47th"},
+        {date:"2025-05-02",meet:"2025 CCAA Championships",mark:43.02,place:"16th"},
+        {date:"2026-03-07",meet:"Kim Duyst Invitational 2026",mark:46.34,place:"8th"},
+        {date:"2026-03-14",meet:"Wildcat Invitational",mark:46.92,place:"4th"},
+        {date:"2026-03-21",meet:"PNW Invite",mark:45.73,place:"12th"},
+        {date:"2026-03-28",meet:"Humboldt Invitational 2026",mark:46.71,place:"4th"},
+        {date:"2026-04-04",meet:"Brutus Hamilton 2026",mark:45.81,place:"16th"},
+      ],
+      SP: [
+        {date:"2024-03-09",meet:"Wildcat Invitational",mark:10.55,place:"21st"},
+        {date:"2024-03-16",meet:"OSU PNW Invitational",mark:11.49,place:"12th"},
+        {date:"2024-03-23",meet:"Willamette T&F Invitational",mark:10.56,place:"5th"},
+        {date:"2024-04-06",meet:"Humboldt Invitational 2024",mark:10.63,place:"9th"},
+        {date:"2024-04-19",meet:"2024 Raider Invitational",mark:11.06,place:"16th"},
+        {date:"2025-02-28",meet:"Kim Duyst Invite 2025",mark:12.74,place:"17th"},
+        {date:"2025-03-08",meet:"2025 Wildcat Invite",mark:12.04,place:"12th"},
+        {date:"2025-03-22",meet:"Sac State Hornet Invite",mark:11.65,place:"26th"},
+        {date:"2025-04-11",meet:"2025 Chico Invitational",mark:11.78,place:"18th"},
+        {date:"2025-04-16",meet:"2025 Cal State LA Twilight",mark:11.94,place:"9th"},
+        {date:"2025-04-17",meet:"Beach Invite",mark:11.95,place:"56th"},
+      ],
+      DT: [
+        {date:"2024-03-09",meet:"Wildcat Invitational",mark:35.19,place:"15th"},
+        {date:"2024-03-16",meet:"OSU PNW Invitational",mark:34.17,place:"9th"},
+        {date:"2024-03-23",meet:"Willamette T&F Invitational",mark:31.59,place:"12th"},
+        {date:"2024-04-06",meet:"Humboldt Invitational 2024",mark:35.19,place:"8th"},
+        {date:"2024-04-19",meet:"2024 Raider Invitational",mark:36.86,place:"18th"},
+        {date:"2024-05-03",meet:"2024 CCAA Championships",mark:39.23,place:"16th"},
+        {date:"2025-03-08",meet:"2025 Wildcat Invite",mark:37.48,place:"18th"},
+        {date:"2025-03-29",meet:"Humboldt Invitational 2025",mark:39.84,place:"8th"},
+        {date:"2025-04-11",meet:"2025 Chico Invitational",mark:36.88,place:"19th"},
+        {date:"2025-04-17",meet:"Beach Invite",mark:37.16,place:"63rd"},
+        {date:"2026-03-14",meet:"Wildcat Invitational",mark:34.88,place:"18th"},
+      ],
+      WT: [{date:"2024-12-06",meet:"Silver State Inv & Multis",mark:12.49,place:"9th"}]
+    }
+  },
+  {
+    name: "Ruari Mulrey", classYear: "SO-2", id: "ruari",
+    bests: { DT:{m:45.16,ft:"148' 2\""}, JT:{m:48.55,ft:"159' 3\""}},
+    events: {
+      DT: [
+        {date:"2025-02-28",meet:"Kim Duyst Invite 2025",mark:41.73,place:"4th"},
+        {date:"2025-03-08",meet:"2025 Wildcat Invite",mark:45.08,place:"2nd"},
+        {date:"2025-03-22",meet:"Sac State Hornet Invite",mark:44.29,place:"12th"},
+        {date:"2025-03-29",meet:"Humboldt Invitational 2025",mark:41.89,place:"4th"},
+        {date:"2025-04-05",meet:"Brutus Hamilton 2025",mark:42.76,place:"15th"},
+        {date:"2025-04-11",meet:"2025 Chico Invitational",mark:41.89,place:"7th"},
+        {date:"2025-04-16",meet:"2025 Cal State LA Twilight",mark:44.73,place:"3rd"},
+        {date:"2025-04-17",meet:"Beach Invite",mark:42.10,place:"53rd"},
+        {date:"2025-04-17",meet:"2025 Bryan Clay Invitational",mark:41.77,place:"13th"},
+        {date:"2026-03-07",meet:"Kim Duyst Invitational 2026",mark:38.52,place:"13th"},
+        {date:"2026-03-14",meet:"Wildcat Invitational",mark:40.96,place:"5th"},
+        {date:"2026-03-21",meet:"PNW Invite",mark:42.07,place:"12th"},
+        {date:"2026-03-28",meet:"Humboldt Invitational 2026",mark:36.62,place:"13th"},
+        {date:"2026-04-04",meet:"Brutus Hamilton 2026",mark:41.78,place:"12th"},
+      ],
+      JT: [
+        {date:"2025-02-28",meet:"Kim Duyst Invite 2025",mark:43.42,place:"13th"},
+        {date:"2025-03-08",meet:"2025 Wildcat Invite",mark:42.99,place:"7th"},
+        {date:"2025-03-22",meet:"Sac State Hornet Invite",mark:41.94,place:"18th"},
+        {date:"2025-03-29",meet:"Humboldt Invitational 2025",mark:40.33,place:"8th"},
+        {date:"2025-04-11",meet:"2025 Chico Invitational",mark:45.11,place:"6th"},
+        {date:"2025-04-17",meet:"2025 Bryan Clay Invitational",mark:43.95,place:"14th"},
+        {date:"2026-03-07",meet:"Kim Duyst Invitational 2026",mark:35.89,place:"19th"},
+        {date:"2026-03-14",meet:"Wildcat Invitational",mark:39.66,place:"11th"},
+        {date:"2026-03-21",meet:"PNW Invite",mark:43.59,place:"23rd"},
+        {date:"2026-03-28",meet:"Humboldt Invitational 2026",mark:37.42,place:"12th"},
+      ]
+    }
+  },
+  {
+    name: "Derek Ray", classYear: "SO-2", id: "derek",
+    bests: { SP:{m:15.72,ft:"51' 7\""}, DT:{m:45.71,ft:"150' 0\""}},
+    events: {
+      SP: [
+        {date:"2023-12-09",meet:"2023 Spokane Invitational",mark:14.16,place:"5th"},
+        {date:"2024-12-06",meet:"Silver State Inv & Multis",mark:15.08,place:"2nd"},
+        {date:"2025-02-06",meet:"2025 Riverfront Multi's",mark:14.85,place:"17th"},
+        {date:"2025-02-14",meet:"GVSU Big Meet-Friday",mark:13.73,place:"15th"},
+        {date:"2025-02-15",meet:"GVSU Big Meet-Saturday",mark:15.21,place:"9th"},
+        {date:"2025-03-08",meet:"2025 Wildcat Invite",mark:14.14,place:"6th"},
+        {date:"2025-03-22",meet:"Sac State Hornet Invite",mark:13.83,place:"14th"},
+        {date:"2025-03-29",meet:"Humboldt Invitational 2025",mark:15.05,place:"3rd"},
+        {date:"2025-04-05",meet:"Brutus Hamilton 2025",mark:14.14,place:"10th"},
+        {date:"2025-05-02",meet:"2025 CCAA Championships",mark:15.55,place:"6th"},
+        {date:"2025-12-05",meet:"Silver State Inv & Combined",mark:13.76,place:"8th"},
+        {date:"2026-02-06",meet:"Riverfront Inv & Multis",mark:15.13,place:"9th"},
+        {date:"2026-02-14",meet:"GVSU Big Meet-Saturday",mark:14.82,place:"16th"},
+        {date:"2026-03-14",meet:"Wildcat Invitational",mark:15.72,place:"1st"},
+        {date:"2026-03-21",meet:"PNW Invite",mark:14.50,place:"8th"},
+        {date:"2026-03-28",meet:"Humboldt Invitational 2026",mark:13.51,place:"8th"},
+        {date:"2026-04-04",meet:"Brutus Hamilton 2026",mark:13.46,place:"11th"},
+      ],
+      DT: [
+        {date:"2025-03-08",meet:"2025 Wildcat Invite",mark:24.86,place:"38th"},
+        {date:"2025-05-02",meet:"2025 CCAA Championships",mark:45.71,place:"8th"},
+        {date:"2026-03-21",meet:"PNW Invite",mark:41.65,place:"13th"},
+        {date:"2026-03-28",meet:"Humboldt Invitational 2026",mark:41.73,place:"9th"},
+      ]
+    }
+  },
+  {
+    name: "Sophie Coil", classYear: "FR-1", id: "sophie",
+    bests: { SP:{m:12.21,ft:"40' 0.75\""}, DT:{m:40.03,ft:"131' 4\""}},
+    events: {
+      SP: [
+        {date:"2025-12-05",meet:"Silver State Inv & Combined",mark:11.24,place:"11th"},
+        {date:"2026-02-06",meet:"Riverfront Inv & Multis",mark:11.39,place:"19th"},
+        {date:"2026-02-13",meet:"GVSU Big Meet-Friday",mark:11.70,place:"21st"},
+        {date:"2026-02-14",meet:"GVSU Big Meet-Saturday",mark:11.29,place:"16th"},
+        {date:"2026-03-07",meet:"Kim Duyst Invitational 2026",mark:11.77,place:"5th"},
+        {date:"2026-03-14",meet:"Wildcat Invitational",mark:11.84,place:"1st"},
+        {date:"2026-03-21",meet:"PNW Invite",mark:12.21,place:"7th"},
+        {date:"2026-03-28",meet:"Humboldt Invitational 2026",mark:12.10,place:"1st"},
+        {date:"2026-04-04",meet:"Brutus Hamilton 2026",mark:12.04,place:"4th"},
+      ],
+      DT: [
+        {date:"2026-03-07",meet:"Kim Duyst Invitational 2026",mark:39.10,place:"4th"},
+        {date:"2026-03-14",meet:"Wildcat Invitational",mark:39.07,place:"1st"},
+        {date:"2026-03-21",meet:"PNW Invite",mark:37.99,place:"12th"},
+        {date:"2026-03-28",meet:"Humboldt Invitational 2026",mark:40.03,place:"2nd"},
+        {date:"2026-04-04",meet:"Brutus Hamilton 2026",mark:37.37,place:"8th"},
+      ]
+    }
+  },
+  {
+    name: "Benjamin Feldstein", classYear: "JR-3", id: "benjamin",
+    bests: { DT:{m:42.27,ft:"138' 8\""}, HT:{m:45.48,ft:"149' 2\""}},
+    events: {
+      DT: [
+        {date:"2026-03-07",meet:"Kim Duyst Invitational 2026",mark:38.52,place:"13th"},
+        {date:"2026-03-14",meet:"Wildcat Invitational",mark:40.96,place:"5th"},
+        {date:"2026-03-21",meet:"PNW Invite",mark:42.07,place:"12th"},
+        {date:"2026-03-28",meet:"Humboldt Invitational 2026",mark:36.62,place:"13th"},
+        {date:"2026-04-04",meet:"Brutus Hamilton 2026",mark:41.78,place:"12th"},
+      ],
+      HT: [
+        {date:"2026-03-07",meet:"Kim Duyst Invitational 2026",mark:45.48,place:"9th"},
+        {date:"2026-03-14",meet:"Wildcat Invitational",mark:43.53,place:"5th"},
+        {date:"2026-03-21",meet:"PNW Invite",mark:44.25,place:"14th"},
+      ]
+    }
+  },
+  {
+    name: "Isabella Claussen", classYear: "FR-1", id: "isabella",
+    bests: { SP:{m:11.24,ft:"36' 10.5\""}, DT:{m:33.29,ft:"109' 3\""}, HT:{m:35.57,ft:"116' 8\""}},
+    events: {
+      SP: [
+        {date:"2025-12-05",meet:"Silver State Inv & Combined",mark:11.20,place:"12th"},
+        {date:"2026-02-13",meet:"GVSU Big Meet-Friday",mark:11.10,place:"23rd"},
+        {date:"2026-02-14",meet:"GVSU Big Meet-Saturday",mark:10.79,place:"21st"},
+        {date:"2026-03-07",meet:"Kim Duyst Invitational 2026",mark:10.90,place:"9th"},
+        {date:"2026-03-14",meet:"Wildcat Invitational",mark:10.71,place:"4th"},
+        {date:"2026-03-21",meet:"PNW Invite",mark:10.94,place:"19th"},
+        {date:"2026-03-28",meet:"Humboldt Invitational 2026",mark:11.24,place:"4th"},
+        {date:"2026-04-04",meet:"Brutus Hamilton 2026",mark:10.75,place:"8th"},
+      ],
+      DT: [
+        {date:"2026-03-07",meet:"Kim Duyst Invitational 2026",mark:32.69,place:"8th"},
+        {date:"2026-03-14",meet:"Wildcat Invitational",mark:31.31,place:"6th"},
+        {date:"2026-03-28",meet:"Humboldt Invitational 2026",mark:33.11,place:"7th"},
+        {date:"2026-04-04",meet:"Brutus Hamilton 2026",mark:33.29,place:"11th"},
+      ],
+      HT: [
+        {date:"2026-03-07",meet:"Kim Duyst Invitational 2026",mark:33.51,place:"14th"},
+        {date:"2026-03-14",meet:"Wildcat Invitational",mark:34.09,place:"5th"},
+        {date:"2026-03-21",meet:"PNW Invite",mark:34.38,place:"24th"},
+        {date:"2026-03-28",meet:"Humboldt Invitational 2026",mark:35.57,place:"5th"},
+      ]
+    }
+  },
+  {
+    name: "Laura White", classYear: "JR-3", id: "laura",
+    bests: { SP:{m:11.59,ft:"38' 0.25\""}, DT:{m:30.77,ft:"100' 11\""}, HT:{m:42.94,ft:"140' 10\""}},
+    events: {
+      SP: [
+        {date:"2025-12-05",meet:"Silver State Inv & Combined",mark:10.44,place:"15th"},
+        {date:"2026-02-06",meet:"Riverfront Inv & Multis",mark:10.39,place:"29th"},
+        {date:"2026-02-13",meet:"GVSU Big Meet-Friday",mark:10.54,place:"24th"},
+        {date:"2026-02-14",meet:"GVSU Big Meet-Saturday",mark:10.29,place:"24th"},
+        {date:"2026-03-07",meet:"Kim Duyst Invitational 2026",mark:11.59,place:"6th"},
+        {date:"2026-03-14",meet:"Wildcat Invitational",mark:11.24,place:"3rd"},
+        {date:"2026-03-21",meet:"PNW Invite",mark:11.36,place:"14th"},
+        {date:"2026-03-28",meet:"Humboldt Invitational 2026",mark:10.99,place:"5th"},
+        {date:"2026-04-04",meet:"Brutus Hamilton 2026",mark:11.24,place:"7th"},
+      ],
+      DT: [
+        {date:"2026-03-07",meet:"Kim Duyst Invitational 2026",mark:30.33,place:"12th"},
+        {date:"2026-03-14",meet:"Wildcat Invitational",mark:26.80,place:"10th"},
+        {date:"2026-03-28",meet:"Humboldt Invitational 2026",mark:30.77,place:"9th"},
+      ],
+      HT: [
+        {date:"2026-03-07",meet:"Kim Duyst Invitational 2026",mark:40.37,place:"10th"},
+        {date:"2026-03-14",meet:"Wildcat Invitational",mark:37.99,place:"2nd"},
+        {date:"2026-03-21",meet:"PNW Invite",mark:40.41,place:"12th"},
+        {date:"2026-03-28",meet:"Humboldt Invitational 2026",mark:42.94,place:"2nd"},
+        {date:"2026-04-04",meet:"Brutus Hamilton 2026",mark:36.84,place:"14th"},
+      ]
+    }
+  }
+];
+
+// ══════════════════════════════════════════════
+// COLORS
+// ══════════════════════════════════════════════
+const evColors = {
+  SP: {main:"#ef4444",light:"#fca5a5",bg:"rgba(239,68,68,0.08)"},
+  DT: {main:"#f59e0b",light:"#fcd34d",bg:"rgba(245,158,11,0.08)"},
+  HT: {main:"#6366f1",light:"#a5b4fc",bg:"rgba(99,102,241,0.08)"},
+  WT: {main:"#10b981",light:"#6ee7b7",bg:"rgba(16,185,129,0.08)"},
+  JT: {main:"#8b5cf6",light:"#c4b5fd",bg:"rgba(139,92,246,0.08)"},
+};
+const evNames = {SP:"Shot Put",DT:"Discus",HT:"Hammer",WT:"Weight",JT:"Javelin"};
+
+// ══════════════════════════════════════════════
+// HELPERS
+// ══════════════════════════════════════════════
+const fmtShort = d => new Date(d+"T00:00:00").toLocaleDateString("en-US",{month:"short",year:"2-digit"});
+const fmtFull = d => new Date(d+"T00:00:00").toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"});
+
+function totalResults(a) {
+  return Object.values(a.events).reduce((s,arr) => s + arr.length, 0);
+}
+function primaryEvent(a) {
+  let best = null, bestEv = null;
+  for (const [ev, arr] of Object.entries(a.events)) {
+    if (!best || arr.length > best) { best = arr.length; bestEv = ev; }
+  }
+  return bestEv;
+}
+function sortedData(arr) { return [...arr].sort((a,b)=>a.date.localeCompare(b.date)); }
+
+// ══════════════════════════════════════════════
+// CHARTS REGISTRY
+// ══════════════════════════════════════════════
+const chartInstances = {};
+function destroyCharts() {
+  Object.values(chartInstances).forEach(c => c.destroy());
+  for (const k in chartInstances) delete chartInstances[k];
+}
+
+// ══════════════════════════════════════════════
+// ATHLETE NAV
+// ══════════════════════════════════════════════
+let currentAthlete = null;
+
+function buildNav() {
+  const nav = document.getElementById("athleteNav");
+  let html = `<button class="athlete-btn all-btn active" onclick="showAll(this)">All Athletes</button>`;
+  athletes.forEach(a => {
+    html += `<button class="athlete-btn" data-id="${a.id}" onclick="showAthlete('${a.id}',this)">${a.name}</button>`;
+  });
+  nav.innerHTML = html;
+}
+
+function setActiveNav(btn) {
+  document.querySelectorAll(".athlete-btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+}
+
+// ══════════════════════════════════════════════
+// ALL ATHLETES VIEW
+// ══════════════════════════════════════════════
+function showAll(btn) {
+  setActiveNav(btn);
+  currentAthlete = null;
+  destroyCharts();
+  document.getElementById("detailPanel").classList.add("hidden");
+  document.getElementById("teamOverview").classList.remove("hidden");
+  document.getElementById("athletesGrid").classList.remove("hidden");
+  document.getElementById("teamComparison").classList.remove("hidden");
+  renderTeamOverview();
+  renderAthleteCards();
+  renderTeamComparison();
+}
+
+function renderTeamOverview() {
+  const totalAthletes = athletes.length;
+  const totalComps = athletes.reduce((s,a) => s + totalResults(a), 0);
+  const allEvents = new Set();
+  athletes.forEach(a => Object.keys(a.events).forEach(e => allEvents.add(e)));
+  // Find best HT on team
+  let bestHT = 0, bestHTName = "";
+  athletes.forEach(a => { if(a.bests.HT && a.bests.HT.m > bestHT) { bestHT = a.bests.HT.m; bestHTName = a.name; }});
+  let bestDT = 0, bestDTName = "";
+  athletes.forEach(a => { if(a.bests.DT && a.bests.DT.m > bestDT) { bestDT = a.bests.DT.m; bestDTName = a.name; }});
+  let bestSP = 0, bestSPName = "";
+  athletes.forEach(a => { if(a.bests.SP && a.bests.SP.m > bestSP) { bestSP = a.bests.SP.m; bestSPName = a.name; }});
+
+  document.getElementById("teamOverview").innerHTML = `
+    <div class="team-overview">
+      <div class="team-stat-card">
+        <div class="label">Athletes</div>
+        <div class="value" style="color:#6366f1">${totalAthletes}</div>
+        <div class="sub">${allEvents.size} event disciplines</div>
+      </div>
+      <div class="team-stat-card">
+        <div class="label">Total Competitions</div>
+        <div class="value" style="color:#f59e0b">${totalComps}</div>
+        <div class="sub">across all athletes</div>
+      </div>
+      <div class="team-stat-card">
+        <div class="label">Team Best — SP</div>
+        <div class="value" style="color:#ef4444">${bestSP}<span>m</span></div>
+        <div class="sub">${bestSPName}</div>
+      </div>
+      <div class="team-stat-card">
+        <div class="label">Team Best — DT</div>
+        <div class="value" style="color:#f59e0b">${bestDT}<span>m</span></div>
+        <div class="sub">${bestDTName}</div>
+      </div>
+      <div class="team-stat-card">
+        <div class="label">Team Best — HT</div>
+        <div class="value" style="color:#6366f1">${bestHT}<span>m</span></div>
+        <div class="sub">${bestHTName}</div>
+      </div>
+    </div>
+  `;
+}
+
+function renderAthleteCards() {
+  const grid = document.getElementById("athletesGrid");
+  let html = "";
+  athletes.forEach(a => {
+    const pEv = primaryEvent(a);
+    const pData = sortedData(a.events[pEv]);
+    const bestsHtml = Object.entries(a.bests).map(([ev,b]) =>
+      `<div class="card-best"><div class="ev" style="color:${evColors[ev]?.main||'#6b7280'}">${ev}</div><div class="mk" style="color:${evColors[ev]?.main||'#1f2937'}">${b.m}<span>m</span></div></div>`
+    ).join("");
+
+    html += `
+      <div class="athlete-card" onclick="showAthlete('${a.id}', document.querySelector('[data-id=${a.id}]'))">
+        <div class="card-header">
+          <div class="name">${a.name}</div>
+          <div class="meta"><span>${a.classYear}</span> ${totalResults(a)} competitions</div>
+        </div>
+        <div class="card-body">
+          <div class="card-bests">${bestsHtml}</div>
+          <div class="card-chart"><canvas id="miniChart-${a.id}"></canvas></div>
+        </div>
+      </div>
+    `;
+  });
+  grid.innerHTML = html;
+
+  // Draw mini charts
+  athletes.forEach(a => {
+    const pEv = primaryEvent(a);
+    const pData = sortedData(a.events[pEv]);
+    const color = evColors[pEv] || evColors.SP;
+    const ctx = document.getElementById(`miniChart-${a.id}`).getContext("2d");
+    const grad = ctx.createLinearGradient(0, 0, 0, 160);
+    grad.addColorStop(0, color.bg.replace("0.08","0.25"));
+    grad.addColorStop(1, "rgba(255,255,255,0)");
+    chartInstances[`mini-${a.id}`] = new Chart(ctx, {
+      type: "line",
+      data: {
+        labels: pData.map(d => fmtShort(d.date)),
+        datasets: [{
+          data: pData.map(d => d.mark),
+          borderColor: color.main,
+          backgroundColor: grad,
+          borderWidth: 2.5,
+          fill: true,
+          tension: 0.35,
+          pointRadius: 0,
+          pointHoverRadius: 5,
+          pointHoverBackgroundColor: color.main,
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: {
+          backgroundColor: "white", titleColor: "#1f2937", bodyColor: "#6b7280",
+          borderColor: "#e5e7eb", borderWidth: 1, cornerRadius: 8, padding: 8,
+          displayColors: false, titleFont:{weight:"bold",size:11}, bodyFont:{size:11},
+          callbacks: {
+            title: items => pData[items[0].dataIndex].meet,
+            label: item => `${pData[item.dataIndex].mark}m — ${evNames[pEv]}`
+          }
+        }},
+        scales: {
+          x: { display: false },
+          y: { display: false, min: Math.min(...pData.map(d=>d.mark)) * 0.95 }
+        },
+        layout: { padding: { top: 4 } }
+      }
+    });
+  });
+}
+
+function renderTeamComparison() {
+  const section = document.getElementById("teamComparison");
+  // HT comparison for all athletes who throw hammer
+  const htAthletes = athletes.filter(a => a.events.HT && a.events.HT.length > 0);
+  const dtAthletes = athletes.filter(a => a.events.DT && a.events.DT.length > 0);
+
+  section.innerHTML = `
+    <h3>Team Event Comparison — Hammer Throw PBs</h3>
+    <div class="chart-box"><canvas id="teamHTChart"></canvas></div>
+    <h3 style="margin-top:24px">Team Event Comparison — Discus PBs</h3>
+    <div class="chart-box"><canvas id="teamDTChart"></canvas></div>
+  `;
+
+  // HT bar chart
+  const htSorted = htAthletes.sort((a,b) => b.bests.HT.m - a.bests.HT.m);
+  chartInstances["teamHT"] = new Chart(document.getElementById("teamHTChart").getContext("2d"), {
+    type: "bar",
+    data: {
+      labels: htSorted.map(a => a.name.split(" ")[0]),
+      datasets: [{
+        data: htSorted.map(a => a.bests.HT.m),
+        backgroundColor: htSorted.map((_,i) => {
+          const opacity = 1 - (i * 0.12);
+          return `rgba(99,102,241,${Math.max(opacity,0.3)})`;
+        }),
+        borderRadius: 8,
+        barPercentage: 0.6,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      indexAxis: "y",
+      plugins: { legend: { display: false }, tooltip: {
+        callbacks: { label: item => `${item.raw}m` }
+      }},
+      scales: {
+        x: { grid:{color:"#f3f4f6"}, ticks:{callback:v=>v+"m",font:{size:11},color:"#9ca3af"}, border:{display:false} },
+        y: { grid:{display:false}, ticks:{font:{size:12,weight:700},color:"#4b5563"}, border:{display:false} }
+      }
+    }
+  });
+
+  // DT bar chart
+  const dtSorted = dtAthletes.sort((a,b) => b.bests.DT.m - a.bests.DT.m);
+  chartInstances["teamDT"] = new Chart(document.getElementById("teamDTChart").getContext("2d"), {
+    type: "bar",
+    data: {
+      labels: dtSorted.map(a => a.name.split(" ")[0]),
+      datasets: [{
+        data: dtSorted.map(a => a.bests.DT.m),
+        backgroundColor: dtSorted.map((_,i) => {
+          const opacity = 1 - (i * 0.1);
+          return `rgba(245,158,11,${Math.max(opacity,0.3)})`;
+        }),
+        borderRadius: 8,
+        barPercentage: 0.6,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      indexAxis: "y",
+      plugins: { legend: { display: false }, tooltip: {
+        callbacks: { label: item => `${item.raw}m` }
+      }},
+      scales: {
+        x: { grid:{color:"#f3f4f6"}, ticks:{callback:v=>v+"m",font:{size:11},color:"#9ca3af"}, border:{display:false} },
+        y: { grid:{display:false}, ticks:{font:{size:12,weight:700},color:"#4b5563"}, border:{display:false} }
+      }
+    }
+  });
+}
+
+// ══════════════════════════════════════════════
+// SINGLE ATHLETE VIEW
+// ══════════════════════════════════════════════
+let detailEventFilter = "ALL";
+
+function showAthlete(id, btn) {
+  setActiveNav(btn);
+  currentAthlete = athletes.find(a => a.id === id);
+  detailEventFilter = "ALL";
+  destroyCharts();
+  document.getElementById("teamOverview").classList.add("hidden");
+  document.getElementById("athletesGrid").classList.add("hidden");
+  document.getElementById("teamComparison").classList.add("hidden");
+  document.getElementById("detailPanel").classList.remove("hidden");
+  renderDetail();
+}
+
+function renderDetail() {
+  const a = currentAthlete;
+  const panel = document.getElementById("detailPanel");
+  const eventKeys = Object.keys(a.events);
+  const eventsToShow = detailEventFilter === "ALL" ? eventKeys : [detailEventFilter];
+
+  // Bests banner
+  const bestsHtml = Object.entries(a.bests).map(([ev,b]) => `
+    <div style="text-align:center">
+      <div style="font-size:10px;color:${evColors[ev]?.light||'#c7d2fe'};text-transform:uppercase;letter-spacing:1.5px;font-weight:600">Best — ${ev}</div>
+      <div style="font-size:26px;font-weight:900;color:white;margin-top:4px">${b.m}<span style="font-size:13px">m</span></div>
+      <div style="font-size:11px;color:#c7d2fe">${b.ft}</div>
+    </div>
+  `).join("");
+
+  // Event tabs
+  const tabsHtml = ["ALL", ...eventKeys].map(ev => {
+    const isActive = detailEventFilter === ev;
+    const col = ev === "ALL" ? "#4338ca" : (evColors[ev]?.main || "#4338ca");
+    return `<button class="event-tab ${isActive?'active':''}" style="${isActive?`background:${col};`:''}" onclick="setDetailEventFilter('${ev}')">${ev === "ALL" ? "All Events" : evNames[ev]}</button>`;
+  }).join("");
+
+  // Event sections
+  let sectionsHtml = "";
+  eventsToShow.forEach(ev => {
+    const data = sortedData(a.events[ev]);
+    const marks = data.map(d => d.mark);
+    const best = Math.max(...marks);
+    const worst = Math.min(...marks);
+    const improvement = ((best - data[0].mark) / data[0].mark * 100).toFixed(1);
+    const bestMeet = data.find(d => d.mark === best).meet;
+    const col = evColors[ev] || evColors.SP;
+
+    sectionsHtml += `
+      <div class="event-section">
+        <div class="event-section-header">
+          <h3 style="color:${col.main}">${evNames[ev]}</h3>
+          <span class="improvement-pill" style="background:${col.bg};color:${col.main}">${improvement >= 0 ? '+' : ''}${improvement}% from first</span>
+        </div>
+        <div class="stats-row">
+          <div class="stat-card" style="border-left:4px solid ${col.main}">
+            <div class="s-label">Personal Best</div>
+            <div class="s-value" style="color:${col.main}">${best}<span>m</span></div>
+            <div class="s-sub">at ${bestMeet}</div>
+          </div>
+          <div class="stat-card" style="border-left:4px solid #d1d5db">
+            <div class="s-label">Career Low</div>
+            <div class="s-value" style="color:#d1d5db">${worst}<span>m</span></div>
+          </div>
+          <div class="stat-card" style="border-left:4px solid ${col.main}">
+            <div class="s-label">Competitions</div>
+            <div class="s-value" style="color:${col.main}">${data.length}</div>
+          </div>
+        </div>
+        <div class="chart-box"><canvas id="detailChart-${ev}"></canvas></div>
+      </div>
+    `;
+  });
+
+  panel.innerHTML = `
+    <div class="detail-header">
+      <h2>${a.name}</h2>
+      <span class="badge-class">${a.classYear}</span>
+    </div>
+    <div style="background:linear-gradient(135deg,#1e1b4b,#312e81);border-radius:14px;padding:20px 28px;margin-bottom:20px;display:flex;justify-content:space-around;flex-wrap:wrap;gap:16px">
+      ${bestsHtml}
+    </div>
+    <div class="event-tabs">${tabsHtml}</div>
+    ${sectionsHtml}
+  `;
+
+  // Draw charts
+  eventsToShow.forEach(ev => {
+    const data = sortedData(a.events[ev]);
+    const col = evColors[ev] || evColors.SP;
+    const best = Math.max(...data.map(d => d.mark));
+    const minMark = Math.min(...data.map(d => d.mark));
+    const ctx = document.getElementById(`detailChart-${ev}`).getContext("2d");
+
+    const grad = ctx.createLinearGradient(0, 0, ctx.canvas.clientWidth || 700, 0);
+    grad.addColorStop(0, col.light);
+    grad.addColorStop(1, col.main);
+    const fill = ctx.createLinearGradient(0, 0, 0, 280);
+    fill.addColorStop(0, col.bg.replace("0.08","0.15"));
+    fill.addColorStop(1, "rgba(255,255,255,0)");
+
+    chartInstances[`detail-${ev}`] = new Chart(ctx, {
+      type: "line",
+      data: {
+        labels: data.map(d => fmtShort(d.date)),
+        datasets: [{
+          label: evNames[ev],
+          data: data.map(d => d.mark),
+          borderColor: grad,
+          backgroundColor: fill,
+          borderWidth: 3,
+          fill: true,
+          tension: 0.3,
+          pointBackgroundColor: data.map(d => d.mark === best ? col.main : col.main),
+          pointBorderColor: "white",
+          pointBorderWidth: 2,
+          pointRadius: data.map(d => d.mark === best ? 7 : 4),
+          pointHoverRadius: 8,
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        interaction: { mode: "index", intersect: false },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: "white", titleColor: "#1f2937", bodyColor: "#6b7280",
+            borderColor: "#e5e7eb", borderWidth: 1, cornerRadius: 10, padding: 12,
+            displayColors: false, titleFont:{weight:"bold",size:13}, bodyFont:{size:12},
+            callbacks: {
+              title: items => data[items[0].dataIndex].meet,
+              label: item => {
+                const d = data[item.dataIndex];
+                return [`${fmtFull(d.date)}`, `${d.mark}m — ${d.place} place`];
+              },
+              afterLabel: item => data[item.dataIndex].mark === best ? "★ Personal Best" : ""
+            }
+          }
+        },
+        scales: {
+          x: { grid:{color:"#f3f4f6"}, ticks:{font:{size:11},color:"#9ca3af"}, border:{color:"#e5e7eb"} },
+          y: {
+            min: Math.floor(minMark * 0.94),
+            max: Math.ceil(best * 1.03),
+            grid:{color:"#f3f4f6"},
+            ticks:{font:{size:11},color:"#9ca3af",callback:v=>v+"m"},
+            border:{display:false}
+          }
+        }
+      }
+    });
+  });
+}
+
+function setDetailEventFilter(ev) {
+  detailEventFilter = ev;
+  destroyCharts();
+  renderDetail();
+}
+
+// ══════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════
+document.addEventListener("DOMContentLoaded", () => {
+  buildNav();
+  showAll(document.querySelector(".all-btn"));
+});
+</script>
+</body>
+</html>
